@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "mcp_tool": {
+      "type": "sse",
+      "url": "https://mcp.api-inference.modelscope.net/a8f847748dff44/sse"
+    },
+    "12306-mcp": {
+      "type": "sse",
+      "url": "https://mcp.api-inference.modelscope.net/d6724b9f47bc4b/sse"
+    }
+  }
+}
