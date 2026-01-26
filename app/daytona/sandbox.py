@@ -13,33 +13,43 @@ from daytona import (
 from app.config import config
 from app.utils.logger import logger
 
+# 全局变量
+_daytona: Daytona = None
 
-# load_dotenv()
-daytona_settings = config.daytona
-logger.info("Initializing Daytona sandbox configuration")
-daytona_config = DaytonaConfig(
-    api_key=daytona_settings.daytona_api_key,
-    server_url=daytona_settings.daytona_server_url,
-    target=daytona_settings.daytona_target,
-)
 
-if daytona_config.api_key:
-    logger.info("Daytona API key configured successfully")
-else:
-    logger.warning("No Daytona API key found in environment variables")
+def get_or_create_daytona():
+    """
+    创建Daytona全局实例, 如已创建则直接返回
+    """
+    global _daytona
+    if _daytona != None:
+        return _daytona
+    # load_dotenv()
+    daytona_settings = config.daytona
+    logger.info("Initializing Daytona sandbox configuration")
+    daytona_config = DaytonaConfig(
+        api_key=daytona_settings.daytona_api_key,
+        server_url=daytona_settings.daytona_server_url,
+        target=daytona_settings.daytona_target,
+    )
 
-if daytona_config.server_url:
-    logger.info(f"Daytona server URL set to: {daytona_config.server_url}")
-else:
-    logger.warning("No Daytona server URL found in environment variables")
+    if daytona_config.api_key:
+        logger.info("Daytona API key configured successfully")
+    else:
+        logger.warning("No Daytona API key found in environment variables")
 
-if daytona_config.target:
-    logger.info(f"Daytona target set to: {daytona_config.target}")
-else:
-    logger.warning("No Daytona target found in environment variables")
+    if daytona_config.server_url:
+        logger.info(f"Daytona server URL set to: {daytona_config.server_url}")
+    else:
+        logger.warning("No Daytona server URL found in environment variables")
 
-daytona = Daytona(daytona_config)
-logger.info("Daytona client initialized")
+    if daytona_config.target:
+        logger.info(f"Daytona target set to: {daytona_config.target}")
+    else:
+        logger.warning("No Daytona target found in environment variables")
+
+    _daytona = Daytona(daytona_config)
+    logger.info("Daytona client initialized")
 
 
 async def get_or_start_sandbox(sandbox_id: str):
@@ -48,6 +58,7 @@ async def get_or_start_sandbox(sandbox_id: str):
     logger.info(f"Getting or starting sandbox with ID: {sandbox_id}")
 
     try:
+        daytona = get_or_create_daytona()
         sandbox = daytona.get(sandbox_id)
 
         # Check if sandbox needs to be started
@@ -137,6 +148,7 @@ def create_sandbox(password: str, project_id: str = None):
     )
 
     # Create the sandbox
+    daytona = get_or_create_daytona()
     sandbox = daytona.create(params)
     logger.info(f"Sandbox created with ID: {sandbox.id}")
 
@@ -153,6 +165,7 @@ async def delete_sandbox(sandbox_id: str):
 
     try:
         # Get the sandbox
+        daytona = get_or_create_daytona()
         sandbox = daytona.get(sandbox_id)
 
         # Delete the sandbox
