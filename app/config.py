@@ -171,7 +171,15 @@ class MCPSettings(BaseModel):
             raise ValueError(f"Failed to load MCP server config: {e}")
 
 
+class PythonExecuteSettings(BaseModel):
+    """Python代码执行配置"""
+
+    timeout: int = Field(default=5, description="Timeout in seconds")
+
+
 class AppConfig(BaseModel):
+    root_path: Path = PROJECT_ROOT
+    workspace_root: Path = WORKSPACE_ROOT
     llm: Dict[str, LLMSettings]
     sandbox: Optional[SandboxSettings] = Field(
         None, description="Sandbox configuration"
@@ -189,12 +197,18 @@ class AppConfig(BaseModel):
     daytona_config: Optional[DaytonaSettings] = Field(
         None, description="Daytona configuration"
     )
+    python_execute_config: Optional[PythonExecuteSettings] = Field(
+        None, description="PythonExecute configuration"
+    )
 
     class Config:
         arbitrary_types_allowed = True
 
 
-class Config:
+config: AppConfig
+
+
+class ConfigLoader:
     _instance = None
     _lock = threading.Lock()
     _initialized = False
@@ -310,6 +324,13 @@ class Config:
             run_flow_settings = RunflowSettings(**run_flow_config)
         else:
             run_flow_settings = RunflowSettings()
+
+        python_execute_config = raw_config.get("python_execute", {})
+        if python_execute_config:
+            python_execute_settings = PythonExecuteSettings(**python_execute_config)
+        else:
+            python_execute_config = PythonExecuteSettings()
+
         config_dict = {
             "llm": {
                 "default": default_settings,
@@ -324,49 +345,11 @@ class Config:
             "mcp_config": mcp_settings,
             "run_flow_config": run_flow_settings,
             "daytona_config": daytona_settings,
+            "python_execute_config": python_execute_settings,
         }
 
-        self._config = AppConfig(**config_dict)
-
-    @property
-    def llm(self) -> Dict[str, LLMSettings]:
-        return self._config.llm
-
-    @property
-    def sandbox(self) -> SandboxSettings:
-        return self._config.sandbox
-
-    @property
-    def daytona(self) -> DaytonaSettings:
-        return self._config.daytona_config
-
-    @property
-    def browser_config(self) -> Optional[BrowserSettings]:
-        return self._config.browser_config
-
-    @property
-    def search_config(self) -> Optional[SearchSettings]:
-        return self._config.search_config
-
-    @property
-    def mcp_config(self) -> MCPSettings:
-        """Get the MCP configuration"""
-        return self._config.mcp_config
-
-    @property
-    def run_flow_config(self) -> RunflowSettings:
-        """Get the Run Flow configuration"""
-        return self._config.run_flow_config
-
-    @property
-    def workspace_root(self) -> Path:
-        """Get the workspace root directory"""
-        return WORKSPACE_ROOT
-
-    @property
-    def root_path(self) -> Path:
-        """Get the root path of the application"""
-        return PROJECT_ROOT
+        global config
+        config = AppConfig(**config_dict)
 
 
-config = Config()
+ConfigLoader()

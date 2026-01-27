@@ -6,7 +6,9 @@ class NormalPythonExecute(PythonExecute):
     """A tool for executing Python code with timeout and safety restrictions."""
 
     name: str = "python_execute"
-    description: str = """Execute Python code for in-depth data analysis / data report(task conclusion) / other normal task without direct visualization."""
+    description: str = (
+        """Execute Python code for in-depth data analysis / data report(task conclusion) / other normal task without direct visualization."""
+    )
     parameters: dict = {
         "type": "object",
         "properties": {
@@ -32,5 +34,10 @@ class NormalPythonExecute(PythonExecute):
         "required": ["code"],
     }
 
-    async def execute(self, code: str, code_type: str | None = None, timeout=5):
+    async def execute(
+        self,
+        code: str,
+        code_type: str | None = None,
+        timeout=config.python_execute_config.timeout,
+    ):
         return await super().execute(code, timeout)
