@@ -243,9 +243,8 @@ class ToolCallAgent(ReActAgent):
         logger.info(f"✨ Cleanup complete for agent '{self.name}'.")
 
     async def run(self, request: Optional[str] = None) -> str:
-        """Run the agent."""
+        """Run the agent with cleanup when done."""
         try:
             return await super().run(request)
         finally:
-            # 一个任务结束时重置步骤计数，cleanup()在主入口结束时调用
-            self.current_step = 0
+            await self.cleanup()
