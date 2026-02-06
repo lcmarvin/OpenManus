@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import Optional
+from typing import Optional, override
 
 from pydantic import Field
 
@@ -30,6 +30,7 @@ class ReActAgent(BaseAgent, ABC):
     async def act(self) -> str:
         """Execute decided actions"""
 
+    @override
     async def step(self) -> str:
         """Execute a single step: think and act."""
         should_act = await self.think()

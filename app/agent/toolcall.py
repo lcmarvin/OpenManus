@@ -1,6 +1,6 @@
 import asyncio
 import json
-from typing import Any, List, Optional, Union
+from typing import Any, List, Optional, Union, override
 
 from pydantic import Field
 
@@ -10,7 +10,6 @@ from app.logger import logger
 from app.prompt.toolcall import NEXT_STEP_PROMPT, SYSTEM_PROMPT
 from app.schema import TOOL_CHOICE_TYPE, AgentState, Message, ToolCall, ToolChoice
 from app.tool import CreateChatCompletion, Terminate, ToolCollection
-
 
 TOOL_CALL_REQUIRED = "Tool calls required but none provided"
 
@@ -27,7 +26,7 @@ class ToolCallAgent(ReActAgent):
     available_tools: ToolCollection = ToolCollection(
         CreateChatCompletion(), Terminate()
     )
-    tool_choices: TOOL_CHOICE_TYPE = ToolChoice.AUTO  # type: ignore
+    tool_choice: TOOL_CHOICE_TYPE = ToolChoice.AUTO  # type: ignore
     special_tool_names: List[str] = Field(default_factory=lambda: [Terminate().name])
 
     tool_calls: List[ToolCall] = Field(default_factory=list)
@@ -36,6 +35,7 @@ class ToolCallAgent(ReActAgent):
     max_steps: int = 30
     max_observe: Optional[Union[int, bool]] = None
 
+    @override
     async def think(self) -> bool:
         """Process current state and decide next actions using tools"""
         if self.next_step_prompt:
@@ -52,7 +52,7 @@ class ToolCallAgent(ReActAgent):
                     else None
                 ),
                 tools=self.available_tools.to_params(),
-                tool_choice=self.tool_choices,
+                tool_choice=self.tool_choice,
             )
         except ValueError:
             raise
@@ -93,7 +93,7 @@ class ToolCallAgent(ReActAgent):
                 raise RuntimeError("No response received from the LLM")
 
             # Handle different tool_choices modes
-            if self.tool_choices == ToolChoice.NONE:
+            if self.tool_choice == ToolChoice.NONE:
                 if tool_calls:
                     logger.warning(
                         f"🤔 Hmm, {self.name} tried to use tools when they weren't available!"
@@ -111,11 +111,11 @@ class ToolCallAgent(ReActAgent):
             )
             self.memory.add_message(assistant_msg)
 
-            if self.tool_choices == ToolChoice.REQUIRED and not self.tool_calls:
+            if self.tool_choice == ToolChoice.REQUIRED and not self.tool_calls:
                 return True  # Will be handled in act()
 
             # For 'auto' mode, continue with content if no commands but content exists
-            if self.tool_choices == ToolChoice.AUTO and not self.tool_calls:
+            if self.tool_choice == ToolChoice.AUTO and not self.tool_calls:
                 return bool(content)
 
             return bool(self.tool_calls)
@@ -128,10 +128,11 @@ class ToolCallAgent(ReActAgent):
             )
             return False
 
+    @override
     async def act(self) -> str:
         """Execute tool calls and handle their results"""
         if not self.tool_calls:
-            if self.tool_choices == ToolChoice.REQUIRED:
+            if self.tool_choice == ToolChoice.REQUIRED:
                 raise ValueError(TOOL_CALL_REQUIRED)
 
             # Return last message content if no tool calls
@@ -226,6 +227,7 @@ class ToolCallAgent(ReActAgent):
         """Check if tool name is in special tools list"""
         return name.lower() in [n.lower() for n in self.special_tool_names]
 
+    @override
     async def cleanup(self):
         """Clean up resources used by the agent's tools."""
         logger.info(f"🧹 Cleaning up resources for agent '{self.name}'...")
@@ -241,10 +243,3 @@ class ToolCallAgent(ReActAgent):
                         f"🚨 Error cleaning up tool '{tool_name}': {e}", exc_info=True
                     )
         logger.info(f"✨ Cleanup complete for agent '{self.name}'.")
-
-    async def run(self, request: Optional[str] = None) -> str:
-        """Run the agent with cleanup when done."""
-        try:
-            return await super().run(request)
-        finally:
-            await self.cleanup()
