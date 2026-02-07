@@ -23,17 +23,20 @@ class ToolCallAgent(ReActAgent):
     system_prompt: str = SYSTEM_PROMPT
     next_step_prompt: str = NEXT_STEP_PROMPT
 
-    available_tools: ToolCollection = ToolCollection(
-        CreateChatCompletion(), Terminate()
-    )
+    available_tools: ToolCollection
     tool_choice: TOOL_CHOICE_TYPE = ToolChoice.AUTO  # type: ignore
-    special_tool_names: List[str] = Field(default_factory=lambda: [Terminate().name])
 
     tool_calls: List[ToolCall] = Field(default_factory=list)
     _current_base64_image: Optional[str] = None
 
     max_steps: int = 30
     max_observe: Optional[Union[int, bool]] = None
+
+    @override
+    def model_post_init(self, __context):
+        self.available_tools = ToolCollection(
+            CreateChatCompletion(), Terminate(callback=self.terminate_callback)
+        )
 
     @override
     async def think(self) -> bool:
@@ -181,9 +184,6 @@ class ToolCallAgent(ReActAgent):
             logger.info(f"🔧 Activating tool: '{name}'...")
             result = await self.available_tools.execute(name=name, tool_input=args)
 
-            # Handle special tools
-            await self._handle_special_tool(name=name, result=result)
-
             # Check if result is a ToolResult with base64_image
             if hasattr(result, "base64_image") and result.base64_image:
                 # Store the base64_image for later use in tool_message
@@ -208,25 +208,6 @@ class ToolCallAgent(ReActAgent):
             logger.exception(error_msg)
             return f"Error: {error_msg}"
 
-    async def _handle_special_tool(self, name: str, result: Any, **kwargs):
-        """Handle special tool execution and state changes"""
-        if not self._is_special_tool(name):
-            return
-
-        if self._should_finish_execution(name=name, result=result, **kwargs):
-            # Set agent state to finished
-            logger.info(f"🏁 Special tool '{name}' has completed the task!")
-            self.state = AgentState.FINISHED
-
-    @staticmethod
-    def _should_finish_execution(**kwargs) -> bool:
-        """Determine if tool execution should finish the agent"""
-        return True
-
-    def _is_special_tool(self, name: str) -> bool:
-        """Check if tool name is in special tools list"""
-        return name.lower() in [n.lower() for n in self.special_tool_names]
-
     @override
     async def cleanup(self):
         """Clean up resources used by the agent's tools."""
@@ -243,3 +224,6 @@ class ToolCallAgent(ReActAgent):
                         f"🚨 Error cleaning up tool '{tool_name}': {e}", exc_info=True
                     )
         logger.info(f"✨ Cleanup complete for agent '{self.name}'.")
+
+    def terminate_callback(self):
+        self.state = AgentState.FINISHED
