@@ -1,4 +1,4 @@
-from typing import Callable, Optional
+from typing import Callable, Optional, override
 
 from pydantic import Field
 
@@ -24,7 +24,8 @@ class Terminate(BaseTool):
     }
     callback: Optional[Callable[[], None]] = None
 
-    async def execute(self, status: str) -> str:
+    @override
+    async def execute(self, status: str) -> str:  # type: ignore[override]
         """Finish the current execution"""
         if status == "success" and self.callback != None:
             self.callback()

@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, DefaultDict, List, Literal, Optional, get_args
+from typing import Any, DefaultDict, List, Literal, Optional, get_args, override
 
 from app.config import config
 from app.exceptions import ToolError
@@ -14,7 +14,6 @@ from app.tool.file_operators import (
     PathLike,
     SandboxFileOperator,
 )
-
 
 Command = Literal[
     "view",
@@ -111,7 +110,8 @@ class StrReplaceEditor(BaseTool):
             else self._local_operator
         )
 
-    async def execute(
+    @override
+    async def execute(  # type: ignore[override]
         self,
         *,
         command: Command,

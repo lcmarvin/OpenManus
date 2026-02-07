@@ -1,10 +1,10 @@
 import multiprocessing
 import sys
 from io import StringIO
-from typing import Dict
+from typing import Dict, override
 
-from app.tool.base import BaseTool
 from app.config import config
+from app.tool.base import BaseTool
 
 
 class PythonExecute(BaseTool):
@@ -39,7 +39,8 @@ class PythonExecute(BaseTool):
         finally:
             sys.stdout = original_stdout
 
-    async def execute(
+    @override
+    async def execute(  # type: ignore[override]
         self,
         code: str,
         timeout: int = config.python_execute_config.timeout,

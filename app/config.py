@@ -197,8 +197,9 @@ class AppConfig(BaseModel):
     daytona_config: Optional[DaytonaSettings] = Field(
         None, description="Daytona configuration"
     )
-    python_execute_config: Optional[PythonExecuteSettings] = Field(
-        None, description="PythonExecute configuration"
+    python_execute_config: PythonExecuteSettings = Field(
+        default_factory=PythonExecuteSettings,
+        description="PythonExecute configuration",
     )
 
     class Config:

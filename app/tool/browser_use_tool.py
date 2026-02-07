@@ -1,7 +1,7 @@
 import asyncio
 import base64
 import json
-from typing import Generic, Optional, TypeVar
+from typing import Generic, Optional, TypeVar, override
 
 from browser_use import Browser as BrowserUseBrowser
 from browser_use import BrowserConfig
@@ -14,7 +14,6 @@ from app.config import config
 from app.llm import LLM
 from app.tool.base import BaseTool, ToolResult
 from app.tool.web_search import WebSearch
-
 
 _BROWSER_DESCRIPTION = """\
 A powerful browser automation tool that allows interaction with web pages through various actions.
@@ -187,7 +186,8 @@ class BrowserUseTool(BaseTool, Generic[Context]):
 
         return self.context
 
-    async def execute(
+    @override
+    async def execute(  # type: ignore[override]
         self,
         action: str,
         url: Optional[str] = None,
