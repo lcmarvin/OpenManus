@@ -1,9 +1,8 @@
 # tool/planning.py
-from typing import Dict, List, Literal, Optional
+from typing import Dict, List, Literal, Optional, override
 
 from app.exceptions import ToolError
 from app.tool.base import BaseTool, ToolResult
-
 
 _PLANNING_TOOL_DESCRIPTION = """
 A planning tool that allows the agent to create and manage plans for solving complex tasks.
@@ -69,7 +68,8 @@ class PlanningTool(BaseTool):
     plans: dict = {}  # Dictionary to store plans by plan_id
     _current_plan_id: Optional[str] = None  # Track the current active plan
 
-    async def execute(
+    @override
+    async def execute(  # type: ignore[override]
         self,
         *,
         command: Literal[
